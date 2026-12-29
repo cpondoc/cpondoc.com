@@ -25,3 +25,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Terraform local cache and state
+**/.terraform/
+*.tfstate
+*.tfstate.*
