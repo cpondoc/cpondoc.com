@@ -20,3 +20,9 @@ resource "aws_acm_certificate" "site" {
     create_before_destroy = true
   }
 }
+
+resource "aws_acm_certificate_validation" "site" {
+  provider                = aws.us_east_1
+  certificate_arn         = aws_acm_certificate.site.arn
+  validation_record_fqdns = [for option in aws_acm_certificate.site.domain_validation_options : option.resource_record_name]
+}
