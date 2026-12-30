@@ -81,6 +81,20 @@ data "aws_iam_policy_document" "github_actions_deploy" {
   }
 
   statement {
+    sid    = "ManageCloudFrontCertificate"
+    effect = "Allow"
+    actions = [
+      "acm:RequestCertificate",
+      "acm:DescribeCertificate",
+      "acm:DeleteCertificate",
+      "acm:AddTagsToCertificate",
+      "acm:ListTagsForCertificate",
+      "acm:RemoveTagsFromCertificate",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
     sid       = "ReadCallerIdentity"
     effect    = "Allow"
     actions   = ["sts:GetCallerIdentity"]
@@ -98,6 +112,7 @@ output "github_actions_role_arn" {
   description = "Set this as the GitHub repository variable AWS_ROLE_TO_ASSUME."
   value       = aws_iam_role.github_actions_deploy.arn
 }
+
 
 
 
