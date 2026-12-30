@@ -21,8 +21,37 @@ env:
   TF_VAR_aws_region: us-east-2
 
 jobs:
+  validate-pr:
+    name: Validate pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+
+      - name: Initialize Terraform without AWS backend
+        run: terraform -chdir=infra/terraform init -backend=false -input=false
+
+      - name: Validate Terraform
+        run: terraform -chdir=infra/terraform validate
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site
+        run: npm run build
+
   plan:
     name: Terraform plan
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +76,7 @@ jobs:
 
   deploy:
     name: Apply infrastructure and deploy site
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: plan
     runs-on: ubuntu-latest
     steps:
@@ -84,4 +113,3 @@ jobs:
 
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id E1S1BGBKFA5UOI --paths '/*'
-
