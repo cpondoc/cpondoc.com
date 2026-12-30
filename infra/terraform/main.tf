@@ -52,6 +52,7 @@ resource "aws_cloudfront_function" "site_rewrite" {
 }
 
 resource "aws_cloudfront_distribution" "site" {
+  aliases             = ["cpondoc.com", "www.cpondoc.com"]
   enabled             = true
   comment             = "Static site for cpondoc.com"
   default_root_object = "index.html"
@@ -105,8 +106,12 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = aws_acm_certificate.site.arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
+
+  depends_on = [aws_acm_certificate_validation.site]
 }
 
 data "aws_iam_policy_document" "site_cloudfront" {
@@ -134,4 +139,5 @@ resource "aws_s3_bucket_policy" "site_cloudfront" {
   bucket = aws_s3_bucket.site.id
   policy = data.aws_iam_policy_document.site_cloudfront.json
 }
+
 
