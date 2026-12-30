@@ -48,21 +48,7 @@ resource "aws_cloudfront_function" "site_rewrite" {
   name    = "${var.bucket_prefix}-static-route-rewrite"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code    = <<-JS
-    function handler(event) {
-      var request = event.request;
-      var uri = request.uri;
-
-      if (uri !== "/" && !uri.includes(".")) {
-        if (uri.endsWith("/")) {
-          uri = uri.slice(0, -1);
-        }
-        request.uri = uri + ".html";
-      }
-
-      return request;
-    }
-  JS
+  code    = replace(file("${path.module}/site-rewrite.js"), "\r", "")
 }
 
 resource "aws_cloudfront_distribution" "site" {
@@ -148,3 +134,4 @@ resource "aws_s3_bucket_policy" "site_cloudfront" {
   bucket = aws_s3_bucket.site.id
   policy = data.aws_iam_policy_document.site_cloudfront.json
 }
+
