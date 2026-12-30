@@ -43,7 +43,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
   statement {
     sid       = "ManageSiteAndTerraformStateObjects"
     effect    = "Allow"
-    actions   = ["s3:ListBucket", "s3:GetBucketLocation", "s3:GetBucket*", "s3:GetBucketVersioning", "s3:PutBucketPolicy", "s3:GetBucketPolicy", "s3:PutBucketPublicAccessBlock", "s3:GetBucketPublicAccessBlock", "s3:PutEncryptionConfiguration", "s3:GetEncryptionConfiguration", "s3:PutBucketOwnershipControls", "s3:GetBucketOwnershipControls", "s3:PutBucketVersioning"]
+    actions   = ["s3:ListBucket", "s3:GetBucketLocation", "s3:Get*", "s3:GetBucketVersioning", "s3:PutBucketPolicy", "s3:GetBucketPolicy", "s3:PutBucketPublicAccessBlock", "s3:GetBucketPublicAccessBlock", "s3:PutEncryptionConfiguration", "s3:GetEncryptionConfiguration", "s3:PutBucketOwnershipControls", "s3:GetBucketOwnershipControls", "s3:PutBucketVersioning"]
     resources = ["arn:aws:s3:::cpondoc-com-611277996849-us-east-2", "arn:aws:s3:::cpondoc-com-terraform-state-611277996849-us-east-2"]
   }
 
@@ -98,5 +98,6 @@ output "github_actions_role_arn" {
   description = "Set this as the GitHub repository variable AWS_ROLE_TO_ASSUME."
   value       = aws_iam_role.github_actions_deploy.arn
 }
+
 
 
