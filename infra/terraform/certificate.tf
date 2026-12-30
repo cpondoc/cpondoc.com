@@ -1,0 +1,22 @@
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      Project   = "cpondoc.com"
+      ManagedBy = "Terraform"
+    }
+  }
+}
+
+resource "aws_acm_certificate" "site" {
+  provider                  = aws.us_east_1
+  domain_name               = "cpondoc.com"
+  subject_alternative_names = ["www.cpondoc.com"]
+  validation_method         = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}

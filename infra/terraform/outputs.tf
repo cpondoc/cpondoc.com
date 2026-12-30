@@ -22,3 +22,20 @@ output "cloudfront_domain_name" {
   description = "Public HTTPS hostname for the static site."
   value       = aws_cloudfront_distribution.site.domain_name
 }
+
+output "cloudfront_certificate_arn" {
+  description = "ACM certificate requested in us-east-1 for cpondoc.com and www.cpondoc.com."
+  value       = aws_acm_certificate.site.arn
+}
+
+output "cloudfront_certificate_validation_records" {
+  description = "Add these CNAME records at the DNS provider to validate the ACM certificate."
+  value = [
+    for option in aws_acm_certificate.site.domain_validation_options : {
+      domain_name = option.domain_name
+      name        = option.resource_record_name
+      type        = option.resource_record_type
+      value       = option.resource_record_value
+    }
+  ]
+}
