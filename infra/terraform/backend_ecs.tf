@@ -1,5 +1,9 @@
 data "aws_availability_zones" "available" {
   state = "available"
+
+  # The GitHub Actions role gains this permission in the same apply as the
+  # network resources, so wait for that policy update before querying AZs.
+  depends_on = [aws_iam_role_policy.github_actions_deploy]
 }
 
 resource "aws_vpc" "backend" {
@@ -10,6 +14,8 @@ resource "aws_vpc" "backend" {
   tags = {
     Name = "cpondoc-backend-vpc"
   }
+
+  depends_on = [aws_iam_role_policy.github_actions_deploy]
 }
 
 resource "aws_internet_gateway" "backend" {
@@ -147,6 +153,8 @@ resource "aws_lb_listener" "backend_http" {
 resource "aws_cloudwatch_log_group" "backend" {
   name              = "/ecs/cpondoc-api"
   retention_in_days = 14
+
+  depends_on = [aws_iam_role_policy.github_actions_deploy]
 }
 
 resource "aws_iam_role" "backend_task_execution" {
@@ -166,6 +174,8 @@ resource "aws_iam_role" "backend_task_execution" {
   tags = {
     Name = local.backend_task_execution_role_name
   }
+
+  depends_on = [aws_iam_role_policy.github_actions_deploy]
 }
 
 data "aws_iam_policy_document" "backend_task_execution" {
@@ -210,6 +220,8 @@ resource "aws_ecs_cluster" "backend" {
   tags = {
     Name = "cpondoc-backend"
   }
+
+  depends_on = [aws_iam_role_policy.github_actions_deploy]
 }
 
 resource "aws_ecs_task_definition" "backend" {

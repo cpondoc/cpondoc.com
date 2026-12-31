@@ -4,6 +4,14 @@ locals {
   bucket_name = "${var.bucket_prefix}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
 }
 
+data "aws_cloudfront_cache_policy" "backend_api_disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_origin_request_policy" "backend_api" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
 resource "aws_s3_bucket" "site" {
   bucket        = local.bucket_name
   force_destroy = false
@@ -64,6 +72,18 @@ resource "aws_cloudfront_distribution" "site" {
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
   }
 
+  origin {
+    domain_name = aws_lb.backend.dns_name
+    origin_id   = "backend-alb"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "http-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
   default_cache_behavior {
     target_origin_id       = "private-site-s3"
     viewer_protocol_policy = "redirect-to-https"
@@ -83,6 +103,18 @@ resource "aws_cloudfront_distribution" "site" {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.site_rewrite.arn
     }
+  }
+
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    target_origin_id         = "backend-alb"
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.backend_api_disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.backend_api.id
+    use_forwarded_values     = false
+    compress                 = true
   }
 
   custom_error_response {
