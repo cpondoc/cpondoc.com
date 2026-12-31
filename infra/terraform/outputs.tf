@@ -13,6 +13,11 @@ output "aws_region" {
   value       = var.aws_region
 }
 
+output "backend_ecr_repository_url" {
+  description = "URL of the private ECR repository for the Go backend image."
+  value       = aws_ecr_repository.backend.repository_url
+}
+
 output "cloudfront_distribution_id" {
   description = "ID of the site's CloudFront distribution."
   value       = aws_cloudfront_distribution.site.id
