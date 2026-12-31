@@ -52,9 +52,33 @@ jobs:
         run: npm run build
         working-directory: frontend
 
+  bootstrap-deploy-role-policy:
+    name: Apply Terraform deploy-role policy first
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Initialize Terraform
+        run: terraform -chdir=infra/terraform init -input=false
+
+      # Apply the policy before the full plan refreshes resources that need its permissions.
+      - name: Apply deploy-role policy
+        run: terraform -chdir=infra/terraform apply -input=false -auto-approve -target=aws_iam_role_policy.github_actions_deploy
+
   plan:
     name: Terraform plan
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: bootstrap-deploy-role-policy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
