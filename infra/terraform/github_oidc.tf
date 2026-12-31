@@ -1,7 +1,9 @@
 locals {
-  github_oidc_url  = "https://token.actions.githubusercontent.com"
-  github_role_name = "cpondoc-github-actions-deploy"
-  github_subjects  = ["repo:cpondoc/cpondoc.com:ref:refs/heads/main"]
+  github_oidc_url             = "https://token.actions.githubusercontent.com"
+  github_role_name            = "cpondoc-github-actions-deploy"
+  github_subjects             = ["repo:cpondoc/cpondoc.com:ref:refs/heads/main"]
+  backend_ecr_repository_name = "cpondoc-api"
+  backend_ecr_repository_arn  = "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${local.backend_ecr_repository_name}"
 }
 
 resource "aws_iam_openid_connect_provider" "github_actions" {
@@ -98,6 +100,20 @@ data "aws_iam_policy_document" "github_actions_deploy" {
     sid       = "ReadCallerIdentity"
     effect    = "Allow"
     actions   = ["sts:GetCallerIdentity"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "ManageBackendECRRepository"
+    effect    = "Allow"
+    actions   = ["ecr:*"]
+    resources = [local.backend_ecr_repository_arn]
+  }
+
+  statement {
+    sid       = "AuthenticateToECR"
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
     resources = ["*"]
   }
 }
