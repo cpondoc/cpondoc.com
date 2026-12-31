@@ -35,3 +35,8 @@ resource "aws_acm_certificate_validation" "site" {
   certificate_arn         = aws_acm_certificate.site.arn
   validation_record_fqdns = [for option in aws_acm_certificate.site.domain_validation_options : option.resource_record_name]
 }
+
+resource "aws_acm_certificate_validation" "backend_origin" {
+  certificate_arn         = aws_acm_certificate.backend_origin.arn
+  validation_record_fqdns = [for option in aws_acm_certificate.backend_origin.domain_validation_options : option.resource_record_name]
+}

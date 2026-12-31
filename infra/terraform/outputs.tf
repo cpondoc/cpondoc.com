@@ -19,8 +19,18 @@ output "backend_ecr_repository_url" {
 }
 
 output "backend_load_balancer_url" {
-  description = "Public HTTP URL for the Go backend Application Load Balancer."
-  value       = "http://${aws_lb.backend.dns_name}"
+  description = "Public HTTPS URL for the Go backend Application Load Balancer origin."
+  value       = "https://api-origin.cpondoc.com"
+}
+
+output "backend_origin_dns_record" {
+  description = "Create this CNAME in Namecheap so CloudFront can resolve the HTTPS ALB origin hostname."
+  value = {
+    type  = "CNAME"
+    host  = "api-origin"
+    value = aws_lb.backend.dns_name
+    ttl   = "Automatic"
+  }
 }
 
 output "backend_ecs_cluster_name" {
