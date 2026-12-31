@@ -178,6 +178,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "ec2:DescribeRouteTables",
       "ec2:DescribeSecurityGroups",
       "ec2:DescribeNetworkInterfaces",
+      "ec2:ValidateSecurityGroupQuotasForInterface",
       "ec2:CreateTags",
       "ec2:DeleteTags",
     ]
@@ -225,7 +226,9 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "logs:DeleteLogGroup",
       "logs:PutRetentionPolicy",
       "logs:ListTagsForResource",
+      "logs:TagLogGroup",
       "logs:TagResource",
+      "logs:UntagLogGroup",
       "logs:UntagResource",
     ]
     resources = ["arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/cpondoc-api"]
@@ -239,6 +242,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "iam:DeleteRole",
       "iam:GetRole",
       "iam:GetRolePolicy",
+      "iam:ListAttachedRolePolicies",
       "iam:ListRolePolicies",
       "iam:PutRolePolicy",
       "iam:DeleteRolePolicy",
