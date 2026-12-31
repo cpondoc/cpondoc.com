@@ -113,7 +113,6 @@ resource "aws_cloudfront_distribution" "site" {
     cached_methods           = ["GET", "HEAD"]
     cache_policy_id          = data.aws_cloudfront_cache_policy.backend_api_disabled.id
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.backend_api.id
-    use_forwarded_values     = false
     compress                 = true
   }
 
