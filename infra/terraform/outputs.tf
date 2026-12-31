@@ -59,3 +59,20 @@ output "cloudfront_certificate_validation_records" {
     }
   ]
 }
+
+output "backend_origin_certificate_arn" {
+  description = "ACM certificate requested in us-east-2 for api-origin.cpondoc.com."
+  value       = aws_acm_certificate.backend_origin.arn
+}
+
+output "backend_origin_certificate_validation_records" {
+  description = "Add these CNAME records at the DNS provider to validate the ALB origin certificate."
+  value = [
+    for option in aws_acm_certificate.backend_origin.domain_validation_options : {
+      domain_name = option.domain_name
+      name        = option.resource_record_name
+      type        = option.resource_record_type
+      value       = option.resource_record_value
+    }
+  ]
+}
