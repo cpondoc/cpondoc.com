@@ -61,7 +61,7 @@ resource "aws_route_table_association" "backend_public" {
 
 resource "aws_security_group" "backend_alb" {
   name        = "cpondoc-backend-alb"
-  description = "Public HTTP and HTTPS access to the backend Application Load Balancer."
+  description = "Public HTTP access to the backend Application Load Balancer."
   vpc_id      = aws_vpc.backend.id
 
   ingress {
