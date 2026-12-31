@@ -6,6 +6,7 @@ locals {
   backend_ecr_repository_arn       = "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${local.backend_ecr_repository_name}"
   backend_task_execution_role_name = "cpondoc-ecs-task-execution"
   backend_task_execution_role_arn  = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${local.backend_task_execution_role_name}"
+  backend_log_group_arn            = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/cpondoc-api"
 }
 
 resource "aws_iam_openid_connect_provider" "github_actions" {
@@ -202,6 +203,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "elasticloadbalancing:ModifyTargetGroupAttributes",
       "elasticloadbalancing:CreateListener",
       "elasticloadbalancing:DescribeListeners",
+      "elasticloadbalancing:DescribeListenerAttributes",
       "elasticloadbalancing:DeleteListener",
       "elasticloadbalancing:ModifyListener",
       "elasticloadbalancing:AddTags",
@@ -231,7 +233,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "logs:UntagLogGroup",
       "logs:UntagResource",
     ]
-    resources = ["arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/cpondoc-api"]
+    resources = [local.backend_log_group_arn, "${local.backend_log_group_arn}:*"]
   }
 
   statement {
@@ -243,6 +245,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "iam:GetRole",
       "iam:GetRolePolicy",
       "iam:ListAttachedRolePolicies",
+      "iam:ListInstanceProfilesForRole",
       "iam:ListRolePolicies",
       "iam:PutRolePolicy",
       "iam:DeleteRolePolicy",
