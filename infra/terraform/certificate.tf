@@ -21,6 +21,15 @@ resource "aws_acm_certificate" "site" {
   }
 }
 
+resource "aws_acm_certificate" "backend_origin" {
+  domain_name       = "api-origin.cpondoc.com"
+  validation_method = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
 resource "aws_acm_certificate_validation" "site" {
   provider                = aws.us_east_1
   certificate_arn         = aws_acm_certificate.site.arn
