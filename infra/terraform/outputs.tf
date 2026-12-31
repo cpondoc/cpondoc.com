@@ -18,6 +18,21 @@ output "backend_ecr_repository_url" {
   value       = aws_ecr_repository.backend.repository_url
 }
 
+output "backend_load_balancer_url" {
+  description = "Public HTTP URL for the Go backend Application Load Balancer."
+  value       = "http://${aws_lb.backend.dns_name}"
+}
+
+output "backend_ecs_cluster_name" {
+  description = "ECS cluster running the Go backend service."
+  value       = aws_ecs_cluster.backend.name
+}
+
+output "backend_ecs_service_name" {
+  description = "ECS service maintaining the Go backend task."
+  value       = aws_ecs_service.backend.name
+}
+
 output "cloudfront_distribution_id" {
   description = "ID of the site's CloudFront distribution."
   value       = aws_cloudfront_distribution.site.id
