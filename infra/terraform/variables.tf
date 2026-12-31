@@ -8,3 +8,9 @@ variable "bucket_prefix" {
   type        = string
   default     = "cpondoc-com"
 }
+
+variable "backend_image_tag" {
+  description = "ECR tag to run for the backend service."
+  type        = string
+  default     = "sha-dfad75d0bf39fd70e1aba22062b1d21b2f399981"
+}
