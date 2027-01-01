@@ -43,6 +43,26 @@ output "backend_ecs_service_name" {
   value       = aws_ecs_service.backend.name
 }
 
+output "backend_api_task_definition_arn" {
+  value = aws_ecs_task_definition.backend.arn
+}
+
+output "backend_database_bootstrap_task_definition_arn" {
+  value = aws_ecs_task_definition.database_bootstrap.arn
+}
+
+output "backend_database_migrate_task_definition_arn" {
+  value = aws_ecs_task_definition.database_migrate.arn
+}
+
+output "backend_task_subnet_ids" {
+  value = aws_subnet.backend_public[*].id
+}
+
+output "backend_task_security_group_id" {
+  value = aws_security_group.backend_tasks.id
+}
+
 output "blog_database_endpoint" {
   description = "Private PostgreSQL endpoint for the blog database."
   value       = aws_db_instance.blog.address

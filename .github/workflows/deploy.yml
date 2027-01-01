@@ -19,6 +19,7 @@ env:
   AWS_REGION: us-east-2
   TF_IN_AUTOMATION: "true"
   TF_VAR_aws_region: us-east-2
+  TF_VAR_backend_image_tag: sha-${{ github.sha }}
 
 jobs:
   validate-pr:
@@ -43,8 +44,8 @@ jobs:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
-      - name: Build Go API and migration runner
-        run: go build ./cmd/api ./cmd/migrate
+      - name: Build Go API, migration runner, and database bootstrapper
+        run: go build ./cmd/api ./cmd/migrate ./cmd/bootstrap-db
         working-directory: backend
 
       - uses: actions/setup-node@v4
@@ -81,7 +82,7 @@ jobs:
         run: terraform -chdir=infra/terraform init -input=false
 
       # Apply the policy before the full plan refreshes resources that need its permissions.
-      - name: Apply deploy-role policy
+      - name: Apply deploy-role policies
         run: terraform -chdir=infra/terraform apply -input=false -auto-approve -target=aws_iam_role_policy.github_actions_deploy
 
   plan:
@@ -130,8 +131,69 @@ jobs:
       - name: Initialize Terraform
         run: terraform -chdir=infra/terraform init -input=false
 
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/cpondoc-api:sha-${{ github.sha }}
+
       - name: Apply Terraform changes
         run: terraform -chdir=infra/terraform apply -input=false -auto-approve
+
+      - name: Run database account bootstrap task
+        shell: bash
+        run: |
+          set -euo pipefail
+          cluster="$(terraform -chdir=infra/terraform output -raw backend_ecs_cluster_name)"
+          task_definition="$(terraform -chdir=infra/terraform output -raw backend_database_bootstrap_task_definition_arn)"
+          security_group="$(terraform -chdir=infra/terraform output -raw backend_task_security_group_id)"
+          mapfile -t subnet_ids < <(terraform -chdir=infra/terraform output -json backend_task_subnet_ids | jq -r '.[]')
+          subnet_list="$(IFS=,; echo "${subnet_ids[*]}")"
+          task_arn="$(aws ecs run-task --cluster "$cluster" --task-definition "$task_definition" --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$subnet_list],securityGroups=[$security_group],assignPublicIp=ENABLED}" \
+            --query 'tasks[0].taskArn' --output text)"
+          test -n "$task_arn" && test "$task_arn" != "None"
+          aws ecs wait tasks-stopped --cluster "$cluster" --tasks "$task_arn"
+          exit_code="$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task_arn" --query 'tasks[0].containers[0].exitCode' --output text)"
+          if [[ "$exit_code" != "0" ]]; then
+            aws ecs describe-tasks --cluster "$cluster" --tasks "$task_arn"
+            exit 1
+          fi
+
+      - name: Run Goose migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          cluster="$(terraform -chdir=infra/terraform output -raw backend_ecs_cluster_name)"
+          task_definition="$(terraform -chdir=infra/terraform output -raw backend_database_migrate_task_definition_arn)"
+          security_group="$(terraform -chdir=infra/terraform output -raw backend_task_security_group_id)"
+          mapfile -t subnet_ids < <(terraform -chdir=infra/terraform output -json backend_task_subnet_ids | jq -r '.[]')
+          subnet_list="$(IFS=,; echo "${subnet_ids[*]}")"
+          task_arn="$(aws ecs run-task --cluster "$cluster" --task-definition "$task_definition" --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$subnet_list],securityGroups=[$security_group],assignPublicIp=ENABLED}" \
+            --query 'tasks[0].taskArn' --output text)"
+          test -n "$task_arn" && test "$task_arn" != "None"
+          aws ecs wait tasks-stopped --cluster "$cluster" --tasks "$task_arn"
+          exit_code="$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task_arn" --query 'tasks[0].containers[0].exitCode' --output text)"
+          if [[ "$exit_code" != "0" ]]; then
+            aws ecs describe-tasks --cluster "$cluster" --tasks "$task_arn"
+            exit 1
+          fi
+
+      - name: Deploy API task definition after migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          cluster="$(terraform -chdir=infra/terraform output -raw backend_ecs_cluster_name)"
+          service="$(terraform -chdir=infra/terraform output -raw backend_ecs_service_name)"
+          task_definition="$(terraform -chdir=infra/terraform output -raw backend_api_task_definition_arn)"
+          aws ecs update-service --cluster "$cluster" --service "$service" --task-definition "$task_definition" >/dev/null
+          aws ecs wait services-stable --cluster "$cluster" --services "$service"
 
       - uses: actions/setup-node@v4
         with:
