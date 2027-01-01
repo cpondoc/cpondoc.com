@@ -43,6 +43,26 @@ output "backend_ecs_service_name" {
   value       = aws_ecs_service.backend.name
 }
 
+output "blog_database_endpoint" {
+  description = "Private PostgreSQL endpoint for the blog database."
+  value       = aws_db_instance.blog.address
+}
+
+output "blog_database_port" {
+  description = "Port for the blog PostgreSQL database."
+  value       = aws_db_instance.blog.port
+}
+
+output "blog_database_name" {
+  description = "Initial PostgreSQL database name for the blog."
+  value       = aws_db_instance.blog.db_name
+}
+
+output "blog_database_master_secret_arn" {
+  description = "Secrets Manager ARN for the RDS-managed master password. Do not use this account in the application."
+  value       = aws_db_instance.blog.master_user_secret[0].secret_arn
+}
+
 output "cloudfront_distribution_id" {
   description = "ID of the site's CloudFront distribution."
   value       = aws_cloudfront_distribution.site.id
