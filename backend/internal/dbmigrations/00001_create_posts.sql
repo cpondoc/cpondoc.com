@@ -1,6 +1,6 @@
 -- +goose Up
 CREATE TABLE posts (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug TEXT NOT NULL UNIQUE CHECK (slug <> ''),
     title TEXT NOT NULL,
     published_at DATE NOT NULL,
