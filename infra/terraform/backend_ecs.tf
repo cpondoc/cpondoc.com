@@ -206,7 +206,7 @@ resource "aws_iam_role" "backend_task_execution" {
   depends_on = [aws_iam_role_policy.github_actions_deploy]
 }
 
-data "aws_iam_policy_document" "backend_task_execution" {
+data "aws_iam_policy_document" "backend_common_execution" {
   statement {
     sid       = "PullBackendImage"
     effect    = "Allow"
@@ -233,6 +233,16 @@ data "aws_iam_policy_document" "backend_task_execution" {
       "logs:PutLogEvents",
     ]
     resources = ["${aws_cloudwatch_log_group.backend.arn}:log-stream:*"]
+  }
+
+}
+
+data "aws_iam_policy_document" "backend_task_execution" {
+  source_policy_documents = [data.aws_iam_policy_document.backend_common_execution.json]
+  statement {
+    sid       = "ReadBlogAPISecret"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.blog_api.arn]
   }
 }
 
@@ -273,6 +283,10 @@ resource "aws_ecs_task_definition" "backend" {
       name  = "PORT"
       value = "8080"
     }]
+    secrets = [{
+      name      = "DATABASE_URL"
+      valueFrom = aws_secretsmanager_secret.blog_api.arn
+    }]
     logConfiguration = {
       logDriver = "awslogs"
       options = {
@@ -285,9 +299,12 @@ resource "aws_ecs_task_definition" "backend" {
 }
 
 resource "aws_ecs_service" "backend" {
-  name                               = "cpondoc-api"
-  cluster                            = aws_ecs_cluster.backend.id
-  task_definition                    = aws_ecs_task_definition.backend.arn
+  name            = "cpondoc-api"
+  cluster         = aws_ecs_cluster.backend.id
+  task_definition = aws_ecs_task_definition.backend.arn
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
   launch_type                        = "FARGATE"
   desired_count                      = 1
   health_check_grace_period_seconds  = 60

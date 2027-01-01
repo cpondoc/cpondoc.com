@@ -253,7 +253,7 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       "iam:TagRole",
       "iam:UntagRole",
     ]
-    resources = [local.backend_task_execution_role_arn]
+    resources = [local.backend_task_execution_role_arn, local.bootstrap_database_task_role_arn, local.bootstrap_database_exec_role_arn, local.migrator_database_exec_role_arn]
   }
 
   statement {
@@ -267,6 +267,39 @@ data "aws_iam_policy_document" "github_actions_deploy" {
       variable = "iam:PassedToService"
       values   = ["ecs-tasks.amazonaws.com"]
     }
+  }
+
+  statement {
+    sid       = "RunDatabaseTasks"
+    effect    = "Allow"
+    actions   = ["ecs:RunTask"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "PassDatabaseTaskRolesToECS"
+    effect    = "Allow"
+    actions   = ["iam:PassRole"]
+    resources = [local.bootstrap_database_task_role_arn, local.bootstrap_database_exec_role_arn, local.migrator_database_exec_role_arn]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
+  }
+
+  statement {
+    sid    = "ManageDatabaseTaskInfrastructure"
+    effect = "Allow"
+    actions = [
+      "ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition", "ecs:DescribeTaskDefinition",
+      "logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:ListTagsForResource",
+      "logs:TagLogGroup", "logs:TagResource", "logs:UntagLogGroup", "logs:UntagResource",
+      "secretsmanager:CreateSecret", "secretsmanager:DeleteSecret", "secretsmanager:DescribeSecret",
+      "secretsmanager:GetResourcePolicy", "secretsmanager:PutResourcePolicy", "secretsmanager:DeleteResourcePolicy",
+      "secretsmanager:TagResource", "secretsmanager:UntagResource",
+    ]
+    resources = ["*"]
   }
 
   statement {

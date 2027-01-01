@@ -73,7 +73,7 @@ resource "aws_db_instance" "blog" {
   vpc_security_group_ids = [aws_security_group.backend_database.id]
   publicly_accessible    = false
 
-  multi_az                   = false
+  multi_az = false
   # AWS Free Tier accounts currently allow at most one day of automated backups.
   backup_retention_period    = 1
   auto_minor_version_upgrade = true

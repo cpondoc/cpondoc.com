@@ -13,12 +13,15 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+    go build -trimpath -ldflags="-s -w" -o /out/bootstrap-db ./cmd/bootstrap-db
 
 FROM alpine:3.23
 
 RUN apk add --no-cache ca-certificates
 COPY --from=builder /out/api /api
 COPY --from=builder /out/migrate /migrate
+COPY --from=builder /out/bootstrap-db /bootstrap-db
 
 ENV PORT=8080
 EXPOSE 8080
