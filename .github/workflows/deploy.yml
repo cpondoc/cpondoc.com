@@ -38,6 +38,15 @@ jobs:
       - name: Validate Terraform
         run: terraform -chdir=infra/terraform validate
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Build Go API and migration runner
+        run: go build ./cmd/api ./cmd/migrate
+        working-directory: backend
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
