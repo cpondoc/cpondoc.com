@@ -74,7 +74,8 @@ resource "aws_db_instance" "blog" {
   publicly_accessible    = false
 
   multi_az                   = false
-  backup_retention_period    = 7
+  # AWS Free Tier accounts currently allow at most one day of automated backups.
+  backup_retention_period    = 1
   auto_minor_version_upgrade = true
   copy_tags_to_snapshot      = true
   deletion_protection        = true
